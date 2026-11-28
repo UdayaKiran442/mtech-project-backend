@@ -44,7 +44,6 @@ export async function fetchFileNodeDetailsService(path: string) {
 
 export async function insertSubModulesNodeToNeo4jService(payload: { subModules: ISubModule[]; userId: string; workspaceId: string; repoContext: IRepoContext }) {
 	try {
-		console.log("Inserting")
 		const query = `
 		UNWIND $subModules AS subModule
 		MERGE (s:SubModule {
