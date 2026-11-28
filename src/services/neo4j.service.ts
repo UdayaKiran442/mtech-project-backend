@@ -1,5 +1,6 @@
 import connectToNeo4j from "../config/neo4j.config";
 import { ConnectToNeo4jError, FetchFileImportsServiceError, FetchFileNodeDetailsServiceError, QueryNeo4jServiceError } from "../exceptions/neo4j.exceptions";
+import type { IRepoContext, ISubModule } from "../types/types";
 
 // biome-ignore lint/suspicious/noExplicitAny: <due to dynamic nature of query parameters, using any type for params>
 export async function queryNeo4jService(query: string, params?: Record<string, any>) {
@@ -38,5 +39,31 @@ export async function fetchFileNodeDetailsService(path: string) {
 		return result;
 	} catch (error) {
 		throw new FetchFileNodeDetailsServiceError("Failed to fetch file node details from Neo4j", { cause: (error as Error).message });
+	}
+}
+
+export async function insertSubModulesNodeToNeo4jService(payload: { subModules: ISubModule[]; userId: string; workspaceId: string; repoContext: IRepoContext }) {
+	try {
+		console.log("Inserting")
+		const query = `
+		UNWIND $subModules AS subModule
+		MERGE (s:SubModule {
+            id: subModule.id,
+            userId: $userId,
+            workspaceId: $workspaceId,
+            repoName: $repoName,
+            branch: $branch
+        }) 
+		SET s += subModule
+		`;
+		await queryNeo4jService(query, {
+			subModules: payload.subModules,
+			userId: payload.userId,
+			workspaceId: payload.workspaceId,
+			repoName: payload.repoContext.repo,
+			branch: payload.repoContext.branch,
+		});
+	} catch (error) {
+		console.error("Error while inserting sub modules to neo4j", error);
 	}
 }

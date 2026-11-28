@@ -98,7 +98,7 @@ export async function checkIfRepoParsed(payload: ICheckIfRepoParsedSchema) {
 }
 
 // create a hash map to store file path and boolean value to check if the file is already parsed or not
-const fileMap: Record<string, boolean> = {};
+const parsedFiles: Record<string, boolean> = {};
 
 /**
  * Parses the repository and its files.
@@ -127,7 +127,7 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 		for (const filePath of allFiles) {
 			console.log(`Processing file ${++index}/${allFiles.length}: ${filePath}`);
 			// if the file is already parsed, skip it
-			if (fileMap[filePath]) {
+			if (parsedFiles[filePath]) {
 				continue;
 			}
 			// process the file content and store it in neo4j
@@ -140,8 +140,8 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 			parsedRepoId: newParsedRepo.parsedRepoId,
 		});
 		// after processing all files, clear the file map to free up memory
-		for (const key in fileMap) {
-			delete fileMap[key];
+		for (const key in parsedFiles) {
+			delete parsedFiles[key];
 		}
 		// process sub modules
 		const { resolvedImportPaths, subModules } = await extractSubModules({
@@ -163,6 +163,7 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 				moduleType: subModule.type,
 				parsedRepoId: newParsedRepo.parsedRepoId,
 			});
+			
 		}
 		// resolvedImportPaths for creating relationships between edges
 		return newParsedRepo;
@@ -186,8 +187,8 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 		throw new ParseRepositoryError("Failed to parse repository", { cause: (error as Error).message });
 	} finally {
 		// clear the file map after processing the repository
-		for (const key in fileMap) {
-			delete fileMap[key];
+		for (const key in parsedFiles) {
+			delete parsedFiles[key];
 		}
 	}
 }
@@ -262,7 +263,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 			workspaceId: payload.workspaceId,
 		});
 		// add file path to the map with value true to indicate that the file is parsed
-		fileMap[fileContent.path] = true;
+		parsedFiles[fileContent.path] = true;
 		console.log(`File content for ${filePath} processed and stored in Neo4j. Processing imports...`);
 		// check if file has imports, if yes, process each import
 		if (fileContent.imports.length > 0) {
@@ -271,7 +272,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 			for (const imp of fileContent.imports) {
 				console.log(`Processing import: ${imp} for file: ${filePath}`);
 				// check if the import is already parsed, if yes, create relationship in neo4j and skip to next import
-				if (fileMap[imp]) {
+				if (parsedFiles[imp]) {
 					// create relationship in neo4j between the file and the imported file
 					const edgeQuery = `MATCH (f1:File {path: $file1Path}), (f2:File {path: $file2Path}) MERGE (f1)-[:IMPORTS]->(f2)`;
 					await queryNeo4jService(edgeQuery, {
@@ -298,7 +299,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 						workspaceId: payload.workspaceId,
 					});
 					// add import file path to the map with value true to indicate that the file is parsed
-					fileMap[content.path] = true;
+					parsedFiles[content.path] = true;
 					// create relationship in neo4j between the file and the imported file for nodes which match repository, branch, workspaceId and userId
 					const edgeQuery = `MATCH (f1:File {path: $file1Path}), (f2:File {path: $file2Path}) WHERE f1.repoName = $repoName AND f1.branch = $branch AND f1.userId = $userId AND f1.workspaceId = $workspaceId AND f2.repoName = $repoName AND f2.branch = $branch AND f2.userId = $userId AND f2.workspaceId = $workspaceId MERGE (f1)-[:IMPORTS]->(f2)`;
 					await queryNeo4jService(edgeQuery, {

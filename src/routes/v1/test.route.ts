@@ -4,7 +4,7 @@ import connectToNeo4j from "../../config/neo4j.config";
 import { traverseDirectory } from "../../controller/github.controller";
 import { searchRepoFileInDB } from "../../repository/github.repository";
 import { searchKnowledgeBaseFilesInDB } from "../../repository/knowledgeBase.repository";
-import { fetchFileNodeDetailsService } from "../../services/neo4j.service";
+import { fetchFileNodeDetailsService, insertSubModulesNodeToNeo4jService } from "../../services/neo4j.service";
 import { resolvePaths } from "../../utils/path.utils";
 import { fetchFileNode, fetchFunctionCallsFromNode, fetchImportPathsFromNode, fetchImportsFromNode } from "../../utils/treesitterNodes.utils";
 import { extractSubModules } from "../../utils/treesitterV2.utils";
@@ -76,7 +76,7 @@ testRouter.get("/test6", async (c) => {
 });
 
 testRouter.get("/test7", async (c) => {
-	const result = await extractSubModules({
+	const { subModules, resolvedImportPaths } = await extractSubModules({
 		repoContext: {
 			branch: "main",
 			owner: "UdayaKiran442",
@@ -86,7 +86,18 @@ testRouter.get("/test7", async (c) => {
 		userId: "erf",
 		workspaceId: "workspace_1",
 	});
-	return c.json({ result });
+	await insertSubModulesNodeToNeo4jService({
+		subModules: subModules,
+		repoContext: {
+			branch: "main",
+			owner: "UdayaKiran442",
+			repo: "dummy-repository",
+			installationId: 131321944,
+		},
+		userId: "erf",
+		workspaceId: "workspace_1",
+	});
+	return c.json({ subModules, resolvedImportPaths });
 });
 
 testRouter.get("/test8", async (c) => {
