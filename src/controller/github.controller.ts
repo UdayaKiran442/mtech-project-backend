@@ -13,15 +13,15 @@ import {
 } from "../exceptions/github.exceptions";
 import { QueryNeo4jServiceError } from "../exceptions/neo4j.exceptions";
 import { GetAccessibleRepositoriesServiceError, GetFileContentServiceError, GetRepositoryBranchesServiceError, GetRepositoryContentServiceError } from "../exceptions/octokit.exceptions";
+import { ExtractSubModulesError, FetchFileNodeError } from "../exceptions/treeSitter.exceptions";
 import { addParsedRepoToDB, checkIfRepoParsedInDB, insertRepoFileToDB } from "../repository/github.repository";
+import { insertSubModuleToDB } from "../repository/subModule.repository";
 import type { IAccessibleRepositoriesSchema, ICheckIfRepoParsedSchema, IGetRepositoryBranchesSchema, IParsedRepositorySchema } from "../routes/v1/github.route";
 import { queryNeo4jService } from "../services/neo4j.service";
 import { getAccessibleRepositoriesService, getFileContentService, getRepositoryBranchesService, getRepositoryContentService } from "../services/octokit.service";
-import type { IRepoContext, IRepoFolder } from "../types/types";
+import type { IRepoFolder } from "../types/types";
 import { resolvePaths } from "../utils/path.utils";
 import { extractSubModules } from "../utils/treesitterV2.utils";
-import { ExtractSubModulesError, FetchFileNodeError } from "../exceptions/treeSitter.exceptions";
-import { insertSubModuleToDB } from "../repository/subModule.repository";
 
 const limit = pLimit(10);
 
@@ -162,8 +162,7 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 				moduleName: subModule.name,
 				moduleType: subModule.type,
 				parsedRepoId: newParsedRepo.parsedRepoId,
-			})
-			
+			});
 		}
 		// resolvedImportPaths for creating relationships between edges
 		return newParsedRepo;
