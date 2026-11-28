@@ -21,6 +21,7 @@ import type { IRepoContext, IRepoFolder } from "../types/types";
 import { resolvePaths } from "../utils/path.utils";
 import { extractSubModules } from "../utils/treesitterV2.utils";
 import { ExtractSubModulesError, FetchFileNodeError } from "../exceptions/treeSitter.exceptions";
+import { insertSubModuleToDB } from "../repository/subModule.repository";
 
 const limit = pLimit(10);
 
@@ -154,8 +155,17 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 			workspaceId: payload.workspaceId,
 		});
 		// for every sub module create a node in neo4j
+		for (const subModule of subModules) {
+			// insert sub modules into the database in a new table called parsed_repo_sub_modules
+			await insertSubModuleToDB({
+				filePath: subModule.filePath,
+				moduleName: subModule.name,
+				moduleType: subModule.type,
+				parsedRepoId: newParsedRepo.parsedRepoId,
+			})
+			
+		}
 		// resolvedImportPaths for creating relationships between edges
-		// insert sub modules into the database in a new table called parsed_repo_sub_modules
 		return newParsedRepo;
 	} catch (error) {
 		if (
