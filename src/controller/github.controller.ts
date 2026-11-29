@@ -113,6 +113,7 @@ const parsedFiles: Record<string, boolean> = {};
  * - It checks if the file has imports, if yes, it processes each import recursively.
  * - It creates a relationship between the file and the imported file in neo4j database.
  * - It adds the file path to the map with value true to indicate that the file is parsed.
+ * - It processes sub module nodes and adds to db.
  * - After processing all files, it adds the repository to the parsed_repos table in the database and files present in the repository along with parsedRepoId to the parsed_repo_files table.
  * - After processing all files, it clears the file map to free up memory.
  */

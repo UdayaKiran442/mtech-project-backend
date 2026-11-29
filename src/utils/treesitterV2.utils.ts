@@ -17,6 +17,7 @@ export async function extractSubModules(payload: { repoContext: IRepoContext; us
 	try {
 		const subModules: ISubModule[] = [];
 		const resolvedImportPaths: ResolvedImport[] = [];
+		// fetch all files
 		const allFiles = await traverseDirectory({
 			branch: payload.repoContext.branch,
 			owner: payload.repoContext.owner,
@@ -25,17 +26,20 @@ export async function extractSubModules(payload: { repoContext: IRepoContext; us
 			userId: payload.userId,
 			workspaceId: payload.workspaceId,
 		});
+		// traverse thorugh every file and fetch function declaration and function call nodes
 		for (const filePath of allFiles) {
 			console.log(`Processing file: ${filePath}`);
+			// fetch file tree sitter
 			const { node, decodedString } = await fetchFileNode({
 				repoContext: payload.repoContext,
 				filePath,
 			});
-
+			// in file tree sitter, get function_declaration node types
 			const functionDeclarations = node.descendantsOfType(FUNCTION_DECLARATION);
 			if (functionDeclarations.length === 0) {
 				continue; // Skip files without function declarations
 			}
+			// fetch code for the functionDeclarations tree sitter
 			const codeBlocks = fetchFunctionDeclarationsFromNode({
 				decodedString,
 				functionDeclarations,
@@ -51,19 +55,23 @@ export async function extractSubModules(payload: { repoContext: IRepoContext; us
 				repoContext: payload.repoContext,
 				filePath,
 			});
+			// from file tree sitter, fetch node of type call_expression, fetching function calls
 			const functionCalls = node.descendantsOfType(CALL_EXPRESSION);
 			if (functionCalls.length === 0) {
 				continue;
 			}
+			// fetch code blocks where call_expression is used
 			const result = fetchFunctionCallsFromNode({
 				decodedString,
 				filePath,
 				functionCalls,
 			});
+			// using the same file tree sitter, fetch nodes of type import_statement, fetching imports of the file
 			const importNodes = node.descendantsOfType(IMPORT_STATEMENT);
 			const imports = fetchImportsFromNode({
 				importNodes,
 			});
+			// import paths 
 			const importPaths = fetchImportPathsFromNode({
 				importNodes,
 			});
