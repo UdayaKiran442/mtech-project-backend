@@ -17,7 +17,7 @@ import {
 	ProcessFileContentError,
 	TraverseDirectoryError,
 } from "../../exceptions/github.exceptions";
-import { QueryNeo4jServiceError } from "../../exceptions/neo4j.exceptions";
+import { ConnectSubModuleNodesInNeo4jServiceError, InsertSubModulesNodeToNeo4jServiceError, QueryNeo4jServiceError } from "../../exceptions/neo4j.exceptions";
 import { GetAccessibleRepositoriesServiceError, GetFileContentServiceError, GetRepositoryBranchesServiceError, GetRepositoryContentServiceError } from "../../exceptions/octokit.exceptions";
 import { ExtractSubModulesError, FetchFileNodeError } from "../../exceptions/treeSitter.exceptions";
 import { authMiddleware } from "../../middleware/authentication.middleware";
@@ -223,7 +223,9 @@ githubRoute.post("/parse-repository", authMiddleware, async (c) => {
 			error instanceof TraverseDirectoryError ||
 			error instanceof GetFileContentServiceError ||
 			error instanceof FetchFileNodeError ||
-			error instanceof ExtractSubModulesError
+			error instanceof ExtractSubModulesError ||
+			error instanceof InsertSubModulesNodeToNeo4jServiceError ||
+			error instanceof ConnectSubModuleNodesInNeo4jServiceError
 		) {
 			return c.json({ success: false, message: error.message, error: error.cause }, 400);
 		}

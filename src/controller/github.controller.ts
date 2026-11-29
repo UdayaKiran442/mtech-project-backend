@@ -11,13 +11,13 @@ import {
 	ProcessFileContentError,
 	TraverseDirectoryError,
 } from "../exceptions/github.exceptions";
-import { QueryNeo4jServiceError } from "../exceptions/neo4j.exceptions";
+import { ConnectSubModuleNodesInNeo4jServiceError, InsertSubModulesNodeToNeo4jServiceError, QueryNeo4jServiceError } from "../exceptions/neo4j.exceptions";
 import { GetAccessibleRepositoriesServiceError, GetFileContentServiceError, GetRepositoryBranchesServiceError, GetRepositoryContentServiceError } from "../exceptions/octokit.exceptions";
 import { ExtractSubModulesError, FetchFileNodeError } from "../exceptions/treeSitter.exceptions";
 import { addParsedRepoToDB, checkIfRepoParsedInDB, insertRepoFileToDB } from "../repository/github.repository";
 import { insertSubModuleToDB } from "../repository/subModule.repository";
 import type { IAccessibleRepositoriesSchema, ICheckIfRepoParsedSchema, IGetRepositoryBranchesSchema, IParsedRepositorySchema } from "../routes/v1/github.route";
-import { queryNeo4jService } from "../services/neo4j.service";
+import { connectSubModuleNodesInNeo4jService, insertSubModulesNodeToNeo4jService, queryNeo4jService } from "../services/neo4j.service";
 import { getAccessibleRepositoriesService, getFileContentService, getRepositoryBranchesService, getRepositoryContentService } from "../services/octokit.service";
 import type { IRepoFolder } from "../types/types";
 import { resolvePaths } from "../utils/path.utils";
@@ -133,16 +133,23 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 			// process the file content and store it in neo4j
 			await processFileContent(payload, filePath);
 		}
+		console.log("Completed parsing all files");
 		// after processing all files, add the repository to the parsed_repos table in the database and files present in the repository to the parsed_repo_files table in the database
 		const newParsedRepo = await addParsedRepoToDB(payload);
-		await insertAllFiles({
-			files: allFiles,
-			parsedRepoId: newParsedRepo.parsedRepoId,
-		});
-		// after processing all files, clear the file map to free up memory
-		for (const key in parsedFiles) {
-			delete parsedFiles[key];
+		for (const filePath of allFiles) {
+			const fileNameMatch = filePath.match(/[^/\\]+$/);
+			const fileName = fileNameMatch?.[0];
+			if (!fileName) {
+				return;
+			}
+			console.log(`Inserting ${filePath} to db`)
+			await insertRepoFileToDB({
+				fileName,
+				filePath,
+				parsedRepoId: newParsedRepo.parsedRepoId,
+			});
 		}
+		console.log("Completed inserting all files");
 		// process sub modules
 		const { resolvedImportPaths, subModules } = await extractSubModules({
 			repoContext: {
@@ -154,6 +161,19 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 			userId: payload.userId,
 			workspaceId: payload.workspaceId,
 		});
+		// insert all sub modules to neo4j
+		await insertSubModulesNodeToNeo4jService({
+			repoContext: {
+				branch: payload.branch,
+				installationId: Number(payload.installationId),
+				owner: payload.owner,
+				repo: payload.repoName,
+			},
+			subModules: subModules,
+			userId: payload.userId,
+			workspaceId: payload.workspaceId,
+		});
+		console.log("completed parsing submodules");
 		// for every sub module create a node in neo4j
 		for (const subModule of subModules) {
 			// insert sub modules into the database in a new table called parsed_repo_sub_modules
@@ -163,8 +183,25 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 				moduleType: subModule.type,
 				parsedRepoId: newParsedRepo.parsedRepoId,
 			});
-			
 		}
+		console.log("Completed inserting submodules to db");
+		// connect nodes via relations
+		for (const resolvedImportPath of resolvedImportPaths) {
+			await connectSubModuleNodesInNeo4jService({
+				calledFilePath: resolvedImportPath.calledFilePath,
+				declaredFilePath: resolvedImportPath.declaredFilePath,
+				name: resolvedImportPath.functionName,
+				repoContext: {
+					branch: payload.branch,
+					installationId: Number(payload.installationId),
+					owner: payload.owner,
+					repo: payload.repoName,
+				},
+				userId: payload.userId,
+				workspaceId: payload.workspaceId,
+			});
+		}
+		console.log("Completed forming relationships");
 		// resolvedImportPaths for creating relationships between edges
 		return newParsedRepo;
 	} catch (error) {
@@ -180,7 +217,9 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 			error instanceof TraverseDirectoryError ||
 			error instanceof GetFileContentServiceError ||
 			error instanceof FetchFileNodeError ||
-			error instanceof ExtractSubModulesError
+			error instanceof ExtractSubModulesError || 
+			error instanceof InsertSubModulesNodeToNeo4jServiceError ||
+			error instanceof ConnectSubModuleNodesInNeo4jServiceError
 		) {
 			throw error;
 		}
@@ -202,7 +241,6 @@ export async function insertAllFiles(payload: { files: string[]; parsedRepoId: n
 				const fileNameMatch = file.match(/[^/\\]+$/);
 
 				const fileName = fileNameMatch?.[0];
-
 				if (!fileName) {
 					return;
 				}
@@ -250,7 +288,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 		}
 
 		// query to create node for the file
-		const query = `MERGE (f:File {path: $path}) SET f.path = $path, f.name = $name, f.type = $type, f.content = $content, f.repoName = $repoName, f.branch = $branch, f.userId = $userId, f.workspaceId = $workspaceId`;
+		const query = `MERGE (f:File {path: $path, repoName: $repoName, branch: $branch, userId: $userId, workspaceId: $workspaceId }) SET f.name = $name, f.type = $type, f.content = $content`;
 		// execute the query to create node for the file in neo4j
 		await queryNeo4jService(query, {
 			path: fileContent.path,
@@ -274,10 +312,14 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 				// check if the import is already parsed, if yes, create relationship in neo4j and skip to next import
 				if (parsedFiles[imp]) {
 					// create relationship in neo4j between the file and the imported file
-					const edgeQuery = `MATCH (f1:File {path: $file1Path}), (f2:File {path: $file2Path}) MERGE (f1)-[:IMPORTS]->(f2)`;
+					const edgeQuery = `MATCH (f1:File {path: $file1Path, f.repoName = $repoName, f.branch = $branch, f.userId = $userId, f.workspaceId = $workspaceId}), (f2:File {path: $file2Path, f.repoName = $repoName, f.branch = $branch, f.userId = $userId, f.workspaceId = $workspaceId}) MERGE (f1)-[:IMPORTS]->(f2)`;
 					await queryNeo4jService(edgeQuery, {
 						file1Path: fileContent.path,
 						file2Path: imp,
+						repoName: payload.repoName,
+						branch: payload.branch,
+						userId: payload.userId,
+						workpsaceId: payload.workspaceId,
 					});
 				} else {
 					// if the import is not parsed

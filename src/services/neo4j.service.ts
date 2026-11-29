@@ -1,5 +1,12 @@
 import connectToNeo4j from "../config/neo4j.config";
-import { ConnectToNeo4jError, FetchFileImportsServiceError, FetchFileNodeDetailsServiceError, QueryNeo4jServiceError } from "../exceptions/neo4j.exceptions";
+import {
+	ConnectSubModuleNodesInNeo4jServiceError,
+	ConnectToNeo4jError,
+	FetchFileImportsServiceError,
+	FetchFileNodeDetailsServiceError,
+	InsertSubModulesNodeToNeo4jServiceError,
+	QueryNeo4jServiceError,
+} from "../exceptions/neo4j.exceptions";
 import type { IRepoContext, ISubModule } from "../types/types";
 
 // biome-ignore lint/suspicious/noExplicitAny: <due to dynamic nature of query parameters, using any type for params>
@@ -42,6 +49,13 @@ export async function fetchFileNodeDetailsService(path: string) {
 	}
 }
 
+/**
+ * 
+ * @param payload 
+ * @description
+ * - Insert all sub modules to neo4j
+ * - Uniquely identify a node using id, userId, workspaceId, repoName and branch
+ */
 export async function insertSubModulesNodeToNeo4jService(payload: { subModules: ISubModule[]; userId: string; workspaceId: string; repoContext: IRepoContext }) {
 	try {
 		const query = `
@@ -63,6 +77,60 @@ export async function insertSubModulesNodeToNeo4jService(payload: { subModules: 
 			branch: payload.repoContext.branch,
 		});
 	} catch (error) {
-		console.error("Error while inserting sub modules to neo4j", error);
+		throw new InsertSubModulesNodeToNeo4jServiceError("Error in inserting sub modules to neo4j", { cause: (error as Error).message });
+	}
+}
+
+/**
+ *
+ * @param payload
+ * @description
+ * - Currently only function_delcaration and call_expression(function call) are extracted, hence by default using it without type
+ * - Fetch sub module node based on id, file nodes based on declaredFilePath and calledFilePath
+ * - delcaredFilePath is the path where the function is written, and calledFilePath is the path where function is called
+ * - Form relationships based on delcared and called file paths nodes.
+ */
+export async function connectSubModuleNodesInNeo4jService(payload: { name: string; declaredFilePath: string; calledFilePath: string; repoContext: IRepoContext; userId: string; workspaceId: string }) {
+	try {
+		const subModuleNodeId = `${payload.declaredFilePath}#${payload.name}`;
+		const query = `
+		MATCH (subMod:SubModule {            
+			id: $subModuleId,
+            userId: $userId,
+            workspaceId: $workspaceId,
+            repoName: $repoName,
+            branch: $branch
+		})
+		 
+		MATCH (decFile: File {
+			path: $declareFilePath, 
+		    userId: $userId,
+            workspaceId: $workspaceId,
+            repoName: $repoName,
+            branch: $branch
+		})	
+		
+		MATCH (calledFile: File {
+			path: $calledFilePath, 
+		    userId: $userId,
+            workspaceId: $workspaceId,
+            repoName: $repoName,
+            branch: $branch
+		})
+			
+		MERGE (subMod)-[:DECLARED_IN]-(decFile)
+		MERGE (calledFile)-[:CONTAINS]-(subMod)
+		`;
+		await queryNeo4jService(query, {
+			subModuleId: subModuleNodeId,
+			userId: payload.userId,
+			workspaceId: payload.workspaceId,
+			repoName: payload.repoContext.repo,
+			branch: payload.repoContext.branch,
+			declareFilePath: payload.declaredFilePath,
+			calledFilePath: payload.calledFilePath,
+		});
+	} catch (error) {
+		throw new ConnectSubModuleNodesInNeo4jServiceError("Error in forming relation for sub modules", { cause: (error as Error).message });
 	}
 }

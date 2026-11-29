@@ -37,3 +37,23 @@ export class FetchFileNodeDetailsServiceError extends Error {
 		Error.captureStackTrace(this, this.constructor);
 	}
 }
+
+export class InsertSubModulesNodeToNeo4jServiceError extends Error {
+	public cause?: unknown;
+	constructor(message: string, options?: { cause?: unknown }) {
+		super(message);
+		this.name = "FetchFileNodeDetailsServiceError";
+		if (options?.cause) this.cause = options.cause;
+		Error.captureStackTrace(this, this.constructor);
+	}
+}
+
+export class ConnectSubModuleNodesInNeo4jServiceError extends Error {
+	public cause?: unknown;
+	constructor(message: string, options?: { cause?: unknown }) {
+		super(message);
+		this.name = "FetchFileNodeDetailsServiceError";
+		if (options?.cause) this.cause = options.cause;
+		Error.captureStackTrace(this, this.constructor);
+	}
+}
