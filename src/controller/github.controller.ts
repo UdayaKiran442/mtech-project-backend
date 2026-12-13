@@ -80,12 +80,14 @@ export async function getRepositoryBranches(payload: IGetRepositoryBranchesSchem
  * @param payload
  * @returns boolean value
  * @description
- * - This function is to check if repo and the chosen branch is parsed or
+ * - This function is to check if repo and the chosen branch is parsed or not
+ * - A repo is parsed only when all the files and sub modules are parsed and stored in the database and neo4j.
  * - Calls database function to check if the repo and branch is parsed or not
  * - Returns boolean value
  */
 export async function checkIfRepoParsed(payload: ICheckIfRepoParsedSchema) {
 	try {
+		// TODO: change filename to checkIfRepoFilesParsedInDB and check even for sub modules if they are parsed or not
 		return await checkIfRepoParsedInDB(payload);
 	} catch (error) {
 		if (error instanceof CheckIfRepoParsedInDBError) {

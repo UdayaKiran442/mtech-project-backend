@@ -30,7 +30,9 @@ import { generateResponseFromSarvamService } from "../services/sarvam.service";
 export async function queryCodebot(payload: IQueryCodebotSchema) {
 	try {
 		let codeRecords: Array<{ type: "repo"; path: string; context: string }> = [];
+		// unique selected file paths from user
 		const selectedPaths = new Set(payload.selectedFiles.map((file) => file.path));
+		// processed file paths
 		const skippedPaths = new Set<string>();
 		for (const file of payload.selectedFiles) {
 			if (skippedPaths.has(file.path)) {
@@ -40,6 +42,7 @@ export async function queryCodebot(payload: IQueryCodebotSchema) {
 			if (file.type === "repo") {
 				// fetch repo context here
 				skippedPaths.add(file.path); // Mark the current file as processed
+				// Fetch all file imports from neo4j
 				const result = await fetchFileImportsService(file.path);
 				// Fetch current file path node from Neo4j and push context to codeRecords array
 				const currentFileNode = await fetchFileNodeDetailsService(file.path);
@@ -71,7 +74,7 @@ export async function queryCodebot(payload: IQueryCodebotSchema) {
 			}
 		}
 		if (payload.selectedFiles.length > 1) {
-			// filter out common file paths in codeRecords array and selectedPaths set
+			// filter out common file paths in codeRecords array and selectedPaths set just to make sure only user selected files are used for context and not any other import
 			codeRecords = codeRecords.filter((record) => selectedPaths.has(record.path));
 		}
 

@@ -26,6 +26,7 @@ export async function queryNeo4jService(query: string, params?: Record<string, a
 	}
 }
 
+// fetch all file import nodes along with properties
 export async function fetchFileImportsService(path: string) {
 	try {
 		const query = `MATCH (f:File {path: "${path}"})-[:IMPORTS*]-(other:File)
@@ -38,6 +39,7 @@ export async function fetchFileImportsService(path: string) {
 	}
 }
 
+// fetch file node details along with properties
 export async function fetchFileNodeDetailsService(path: string) {
 	try {
 		const query = `MATCH (f:File {path: "${path}"}) RETURN f;`;

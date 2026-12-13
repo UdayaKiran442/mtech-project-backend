@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import z from "zod";
-import { authMiddleware } from "../../middleware/authentication.middleware";
 import { searchFiles } from "../../controller/search.controller";
 import { SearchRepoFileInDBError } from "../../exceptions/github.exceptions";
 import { SearchKnowledgeBaseFilesInDBError } from "../../exceptions/knowledgeBase.exceptions";
+import { authMiddleware } from "../../middleware/authentication.middleware";
 
 const searchRoute = new Hono();
 
@@ -36,7 +36,7 @@ searchRoute.post("/files", authMiddleware, async (c) => {
 		if (error instanceof SearchRepoFileInDBError || error instanceof SearchKnowledgeBaseFilesInDBError) {
 			return c.json({ success: false, message: error.message, error: error.cause }, 400);
 		}
-        return c.json({ success: false, error: "InternalServerError", message: "Something went wrong" }, 500);
+		return c.json({ success: false, error: "InternalServerError", message: "Something went wrong" }, 500);
 	}
 });
 
