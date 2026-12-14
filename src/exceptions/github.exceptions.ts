@@ -18,11 +18,11 @@ export class GetRepositoryBranchesError extends Error {
 	}
 }
 
-export class CheckIfRepoParsedInDBError extends Error {
+export class FetchRepoFilesFromDBError extends Error {
 	public cause?: unknown;
 	constructor(message: string, options?: { cause?: unknown }) {
 		super(message);
-		this.name = "CheckIfRepoParsedInDBError";
+		this.name = "FetchRepoFilesFromDBError";
 		if (options?.cause) this.cause = options.cause;
 		Error.captureStackTrace(this, this.constructor);
 	}

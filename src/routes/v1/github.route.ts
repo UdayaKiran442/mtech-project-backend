@@ -9,7 +9,7 @@ import { checkIfRepoParsed, fetchAccessibleRepositories, getRepositoryBranches, 
 import {
 	AddParsedRepoToDBError,
 	CheckIfRepoParsedError,
-	CheckIfRepoParsedInDBError,
+	FetchRepoFilesFromDBError,
 	GetAccessibleRepositoriesError,
 	GetRepositoryBranchesError,
 	InsertAllFilesError,
@@ -19,6 +19,7 @@ import {
 } from "../../exceptions/github.exceptions";
 import { ConnectSubModuleNodesInNeo4jServiceError, InsertSubModulesNodeToNeo4jServiceError, QueryNeo4jServiceError } from "../../exceptions/neo4j.exceptions";
 import { GetAccessibleRepositoriesServiceError, GetFileContentServiceError, GetRepositoryBranchesServiceError, GetRepositoryContentServiceError } from "../../exceptions/octokit.exceptions";
+import { FetchRepoSubModulesFromDBError } from "../../exceptions/subModules.exceptions";
 import { ExtractSubModulesError, FetchFileNodeError } from "../../exceptions/treeSitter.exceptions";
 import { authMiddleware } from "../../middleware/authentication.middleware";
 
@@ -177,7 +178,7 @@ githubRoute.post("/check-repo-parsed", authMiddleware, async (c) => {
 			const errMessage = JSON.parse(error.message);
 			return c.json({ success: false, error: errMessage[0], message: errMessage[0].message }, 401);
 		}
-		if (error instanceof CheckIfRepoParsedInDBError || error instanceof CheckIfRepoParsedError) {
+		if (error instanceof FetchRepoFilesFromDBError || error instanceof CheckIfRepoParsedError || error instanceof FetchRepoSubModulesFromDBError) {
 			return c.json({ success: false, message: error.message, error: error.cause }, 400);
 		}
 		return c.json({ success: false, error: "InternalServerError", message: "Something went wrong" }, 500);

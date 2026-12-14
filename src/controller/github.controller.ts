@@ -2,7 +2,7 @@ import pLimit from "p-limit";
 import {
 	AddParsedRepoToDBError,
 	CheckIfRepoParsedError,
-	CheckIfRepoParsedInDBError,
+	FetchRepoFilesFromDBError,
 	GetAccessibleRepositoriesError,
 	GetRepositoryBranchesError,
 	InsertAllFilesError,
@@ -13,9 +13,10 @@ import {
 } from "../exceptions/github.exceptions";
 import { ConnectSubModuleNodesInNeo4jServiceError, InsertSubModulesNodeToNeo4jServiceError, QueryNeo4jServiceError } from "../exceptions/neo4j.exceptions";
 import { GetAccessibleRepositoriesServiceError, GetFileContentServiceError, GetRepositoryBranchesServiceError, GetRepositoryContentServiceError } from "../exceptions/octokit.exceptions";
+import { FetchRepoSubModulesFromDBError } from "../exceptions/subModules.exceptions";
 import { ExtractSubModulesError, FetchFileNodeError } from "../exceptions/treeSitter.exceptions";
-import { addParsedRepoToDB, checkIfRepoParsedInDB, insertRepoFileToDB } from "../repository/github.repository";
-import { insertSubModuleToDB } from "../repository/subModule.repository";
+import { addParsedRepoToDB, fetchRepoFilesFromDB, insertRepoFileToDB } from "../repository/github.repository";
+import { fetchRepoSubModulesFromDB, insertSubModuleToDB } from "../repository/subModule.repository";
 import type { IAccessibleRepositoriesSchema, ICheckIfRepoParsedSchema, IGetRepositoryBranchesSchema, IParsedRepositorySchema } from "../routes/v1/github.route";
 import { connectSubModuleNodesInNeo4jService, insertSubModulesNodeToNeo4jService, queryNeo4jService } from "../services/neo4j.service";
 import { getAccessibleRepositoriesService, getFileContentService, getRepositoryBranchesService, getRepositoryContentService } from "../services/octokit.service";
@@ -85,12 +86,16 @@ export async function getRepositoryBranches(payload: IGetRepositoryBranchesSchem
  * - Calls database function to check if the repo and branch is parsed or not
  * - Returns boolean value
  */
-export async function checkIfRepoParsed(payload: ICheckIfRepoParsedSchema) {
+export async function checkIfRepoParsed(payload: ICheckIfRepoParsedSchema): Promise<boolean> {
 	try {
-		// TODO: change filename to checkIfRepoFilesParsedInDB and check even for sub modules if they are parsed or not
-		return await checkIfRepoParsedInDB(payload);
+		// fetch all repo files from db
+		const parsedRepoFiles = await fetchRepoFilesFromDB(payload);
+		// fetch all sub modules from db
+		const repoSubModules = await fetchRepoSubModulesFromDB(parsedRepoFiles[0].parsedRepoId);
+		// return boolean value based on the lenght of the parsedRepoFiles and repoSubModules
+		return parsedRepoFiles.length > 0 && repoSubModules.length > 0;
 	} catch (error) {
-		if (error instanceof CheckIfRepoParsedInDBError) {
+		if (error instanceof FetchRepoFilesFromDBError || error instanceof FetchRepoSubModulesFromDBError) {
 			throw error;
 		}
 		throw new CheckIfRepoParsedError("Failed to check if repository is parsed", {
@@ -145,7 +150,7 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 			if (!fileName) {
 				return;
 			}
-			console.log(`Inserting ${filePath} to db`)
+			console.log(`Inserting ${filePath} to db`);
 			await insertRepoFileToDB({
 				fileName,
 				filePath,
@@ -220,7 +225,7 @@ export async function parseRepository(payload: IParsedRepositorySchema) {
 			error instanceof TraverseDirectoryError ||
 			error instanceof GetFileContentServiceError ||
 			error instanceof FetchFileNodeError ||
-			error instanceof ExtractSubModulesError || 
+			error instanceof ExtractSubModulesError ||
 			error instanceof InsertSubModulesNodeToNeo4jServiceError ||
 			error instanceof ConnectSubModuleNodesInNeo4jServiceError
 		) {

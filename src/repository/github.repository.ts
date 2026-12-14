@@ -1,13 +1,13 @@
 import { and, eq, ilike } from "drizzle-orm";
-import { AddParsedRepoToDBError, CheckIfRepoParsedInDBError, InsertRepoFileToDBError, SearchRepoFileInDBError } from "../exceptions/github.exceptions";
+import { AddParsedRepoToDBError, FetchRepoFilesFromDBError, InsertRepoFileToDBError, SearchRepoFileInDBError } from "../exceptions/github.exceptions";
 import type { ICheckIfRepoParsedSchema, IParsedRepositorySchema } from "../routes/v1/github.route";
 import type { ISearchFilesSchema } from "../routes/v1/search.route";
 import db from "./db";
 import { parsedRepoFiles, parsedRepos } from "./schema";
 
-export async function checkIfRepoParsedInDB(payload: ICheckIfRepoParsedSchema) {
+export async function fetchRepoFilesFromDB(payload: ICheckIfRepoParsedSchema) {
 	try {
-		const repo = await db
+		return await db
 			.select()
 			.from(parsedRepos)
 			.where(
@@ -19,9 +19,8 @@ export async function checkIfRepoParsedInDB(payload: ICheckIfRepoParsedSchema) {
 					eq(parsedRepos.owner, payload.owner),
 				),
 			);
-		return repo.length > 0;
 	} catch (error) {
-		throw new CheckIfRepoParsedInDBError("Failed to check if repository is parsed in DB", { cause: (error as Error).message });
+		throw new FetchRepoFilesFromDBError("Failed to check if repository is parsed in DB", { cause: (error as Error).message });
 	}
 }
 
