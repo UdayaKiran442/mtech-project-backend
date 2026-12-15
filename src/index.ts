@@ -8,6 +8,7 @@ import v1Router from "./routes";
 import { queryNeo4jService } from "./services/neo4j.service";
 import { getRepositoryContentService } from "./services/octokit.service";
 import { generateNanoId } from "./utils/nano.utils";
+import { searchSubModulesInDB } from "./repository/subModule.repository";
 
 const app = new Hono();
 
@@ -50,6 +51,17 @@ app.get("/test1", (c) => {
 	return c.text(`Hello World! ${nanoid}`);
 });
 
+app.get("/test6", async (c) => {
+	const res = await searchSubModulesInDB({
+		searchString: "sub ",
+		workspaceId: "ws_JyzeFS0u8rAyQsbzbV0I5",
+		repoName: "dummy-repository",
+		branch: "main",
+		userId: "user_sVKE1p866Lg7EPBlyPMAG",
+	});
+	return c.json({ success: true, res });
+});
+
 app.get("/test4", async (c) => {
 	const fileContent = await getFileContent(
 		{
@@ -58,7 +70,7 @@ app.get("/test4", async (c) => {
 			repoName: "dummy-repository",
 			installationId: "131321944",
 			userId: "erf",
-			workspaceId: "wr"
+			workspaceId: "wr",
 		},
 		"src/utls/utils.ts",
 	);
@@ -76,7 +88,6 @@ app.get("/test5", async (c) => {
 	});
 	return c.json({ success: true, message: "File content stored in Neo4j successfully" });
 });
-
 
 app.get("/neo4j-health-check", async (c) => {
 	const driver = await connectToNeo4j();
