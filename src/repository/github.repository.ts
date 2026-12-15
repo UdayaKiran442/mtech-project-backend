@@ -59,7 +59,16 @@ export async function insertRepoFileToDB(payload: { parsedRepoId: number; filePa
 export async function searchRepoFileInDB(payload: ISearchFilesSchema) {
 	try {
 		return await db
-			.select()
+			.select({
+				repoName: parsedRepos.repoName,
+				branch: parsedRepos.branch,
+				fileName: parsedRepoFiles.fileName,
+				filePath: parsedRepoFiles.filePath,
+				createdAt: parsedRepoFiles.createdAt,
+				userId: parsedRepos.userId,
+				parsedRepoId: parsedRepos.parsedRepoId,
+				workspaceId: parsedRepos.workspaceId,
+			})
 			.from(parsedRepoFiles)
 			.where(
 				and(
