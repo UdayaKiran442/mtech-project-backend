@@ -34,9 +34,10 @@ export async function searchSubModulesInDB(payload: ISearchFilesSchema) {
 				userId: parsedRepos.userId,
 				parsedRepoId: parsedRepos.parsedRepoId,
 				workspaceId: parsedRepos.workspaceId,
+				owner: parsedRepos.owner,
 			})
 			.from(subModules)
-			.where(and(ilike(subModules.moduleName, `%${payload.searchString}%`), eq(parsedRepos.repoName, payload.repoName), eq(parsedRepos.branch, payload.branch)))
+			.where(and(ilike(subModules.moduleName, `%${payload.searchString}%`), eq(parsedRepos.repoName, payload.repoName), eq(parsedRepos.branch, payload.branch), eq(parsedRepos.workspaceId, payload.workspaceId), eq(parsedRepos.owner, payload.owner), eq(parsedRepos.userId, payload.userId)))
 			.leftJoin(parsedRepos, eq(subModules.parsedRepoId, parsedRepos.parsedRepoId));
 	} catch (error) {
 		throw new SearchSubModulesInDBError("Failed to search sub modules in db", { cause: (error as Error).message });

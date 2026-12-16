@@ -12,6 +12,7 @@ const SearchFilesSchema = z.object({
 	workspaceId: z.string(),
 	repoName: z.string(),
 	branch: z.string(),
+	owner: z.string(),
 });
 
 export type ISearchFilesSchema = z.infer<typeof SearchFilesSchema> & { userId: string };

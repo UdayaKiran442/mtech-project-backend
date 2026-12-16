@@ -101,7 +101,8 @@ export async function connectSubModuleNodesInNeo4jService(payload: { name: strin
             userId: $userId,
             workspaceId: $workspaceId,
             repoName: $repoName,
-            branch: $branch
+            branch: $branch,
+			owner: $owner
 		})
 		 
 		MATCH (decFile: File {
@@ -109,7 +110,8 @@ export async function connectSubModuleNodesInNeo4jService(payload: { name: strin
 		    userId: $userId,
             workspaceId: $workspaceId,
             repoName: $repoName,
-            branch: $branch
+            branch: $branch,
+			owner: $owner
 		})	
 		
 		MATCH (calledFile: File {
@@ -117,7 +119,8 @@ export async function connectSubModuleNodesInNeo4jService(payload: { name: strin
 		    userId: $userId,
             workspaceId: $workspaceId,
             repoName: $repoName,
-            branch: $branch
+            branch: $branch,
+			owner: $owner
 		})
 			
 		MERGE (subMod)-[:DECLARED_IN]-(decFile)

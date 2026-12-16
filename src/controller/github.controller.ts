@@ -296,7 +296,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 		}
 
 		// query to create node for the file
-		const query = `MERGE (f:File {path: $path, repoName: $repoName, branch: $branch, userId: $userId, workspaceId: $workspaceId }) SET f.name = $name, f.type = $type, f.content = $content`;
+		const query = `MERGE (f:File {path: $path, repoName: $repoName, branch: $branch, userId: $userId, workspaceId: $workspaceId, owner: $owner }) SET f.name = $name, f.type = $type, f.content = $content`;
 		// execute the query to create node for the file in neo4j
 		await queryNeo4jService(query, {
 			path: fileContent.path,

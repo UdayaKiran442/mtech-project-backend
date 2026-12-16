@@ -68,6 +68,7 @@ export async function searchRepoFileInDB(payload: ISearchFilesSchema) {
 				userId: parsedRepos.userId,
 				parsedRepoId: parsedRepos.parsedRepoId,
 				workspaceId: parsedRepos.workspaceId,
+				owner: parsedRepos.owner,
 			})
 			.from(parsedRepoFiles)
 			.where(
@@ -75,6 +76,9 @@ export async function searchRepoFileInDB(payload: ISearchFilesSchema) {
 					ilike(parsedRepoFiles.fileName, `%${payload.searchString}%`),
 					eq(parsedRepos.repoName, payload.repoName),
 					eq(parsedRepos.branch, payload.branch),
+					eq(parsedRepos.userId, payload.userId),
+					eq(parsedRepos.workspaceId, payload.workspaceId),
+					eq(parsedRepos.owner, payload.owner),
 				),
 			)
 			.leftJoin(parsedRepos, eq(parsedRepoFiles.parsedRepoId, parsedRepos.parsedRepoId));
