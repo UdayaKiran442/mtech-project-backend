@@ -25,6 +25,7 @@ export async function searchSubModulesInDB(payload: ISearchFilesSchema) {
 	try {
 		return await db
 			.select({
+				subModuleId: subModules.subModuleId,
 				repoName: parsedRepos.repoName,
 				branch: parsedRepos.branch,
 				subModuleName: subModules.moduleName,

@@ -24,7 +24,7 @@ import {
 	updateCodebotChatNameInDB,
 } from "../repository/codebot.repository";
 import type { ICreateCodebotChatSchema, IFetchCodebotChatMessagesSchema, IFetchCodebotChatsSchema, IQueryCodebotSchema, IUpdateCodebotChatNameSchema } from "../routes/v1/codebot.route";
-import { fetchFileImportsService, fetchFileNodeDetailsService } from "../services/neo4j.service";
+import { fetchFileImportsService, fetchFileNodeDetailsService, fetchSubModuleNodeDetailsService } from "../services/neo4j.service";
 import { generateResponseFromSarvamService } from "../services/sarvam.service";
 
 export async function queryCodebot(payload: IQueryCodebotSchema) {
@@ -81,6 +81,15 @@ export async function queryCodebot(payload: IQueryCodebotSchema) {
 		if (payload.selectedSubModules.length > 0){
 			for (const subModule of payload.selectedSubModules) {
 				// fetch sub module node properties here
+				const subModuleNode = await fetchSubModuleNodeDetailsService({
+					branch: payload.repoContext.branch,
+					subModuleName: subModule.subModuleName,
+					subModulePath: subModule.subModulePath,
+					userId: payload.userId,
+					workspaceId: payload.workspaceId,
+					repoName: payload.repoContext.repo,
+					owner: payload.repoContext.owner
+				})
 
 				// if selected sub module is of type CALL_EXPRESSION, then fetch the declared submodule node
 			}

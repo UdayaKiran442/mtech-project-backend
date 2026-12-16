@@ -307,6 +307,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 			branch: payload.branch,
 			userId: payload.userId,
 			workspaceId: payload.workspaceId,
+			owner: payload.owner,
 		});
 		// add file path to the map with value true to indicate that the file is parsed
 		parsedFiles[fileContent.path] = true;
@@ -320,7 +321,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 				// check if the import is already parsed, if yes, create relationship in neo4j and skip to next import
 				if (parsedFiles[imp]) {
 					// create relationship in neo4j between the file and the imported file
-					const edgeQuery = `MATCH (f1:File {path: $file1Path, f.repoName = $repoName, f.branch = $branch, f.userId = $userId, f.workspaceId = $workspaceId}), (f2:File {path: $file2Path, f.repoName = $repoName, f.branch = $branch, f.userId = $userId, f.workspaceId = $workspaceId}) MERGE (f1)-[:IMPORTS]->(f2)`;
+					const edgeQuery = `MATCH (f1:File {path: $file1Path, f.repoName = $repoName, f.branch = $branch, f.userId = $userId, f.workspaceId = $workspaceId, f.owner = $owner}), (f2:File {path: $file2Path, f.repoName = $repoName, f.branch = $branch, f.userId = $userId, f.workspaceId = $workspaceId, f.owner = $owner}) MERGE (f1)-[:IMPORTS]->(f2)`;
 					await queryNeo4jService(edgeQuery, {
 						file1Path: fileContent.path,
 						file2Path: imp,
@@ -328,6 +329,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 						branch: payload.branch,
 						userId: payload.userId,
 						workpsaceId: payload.workspaceId,
+						owner: payload.owner,
 					});
 				} else {
 					// if the import is not parsed
@@ -337,7 +339,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 						continue;
 					}
 					// create node for the imported file in neo4j
-					const query = `MERGE (f:File{path: $path}) SET f.name = $name, f.path = $path, f.type = $type, f.content = $content, f.repoName = $repoName, f.branch = $branch, f.userId = $userId, f.workspaceId = $workspaceId`;
+					const query = `MERGE (f:File{path: $path, repoName: $repoName, branch: $branch, userId: $userId, workspaceId: $workspaceId, owner: $owner}) SET f.name = $name, f.path = $path, f.type = $type, f.content = $content`;
 					await queryNeo4jService(query, {
 						path: content.path,
 						name: content.name,
@@ -347,11 +349,12 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 						branch: payload.branch,
 						userId: payload.userId,
 						workspaceId: payload.workspaceId,
+						owner: payload.owner,
 					});
 					// add import file path to the map with value true to indicate that the file is parsed
 					parsedFiles[content.path] = true;
 					// create relationship in neo4j between the file and the imported file for nodes which match repository, branch, workspaceId and userId
-					const edgeQuery = `MATCH (f1:File {path: $file1Path}), (f2:File {path: $file2Path}) WHERE f1.repoName = $repoName AND f1.branch = $branch AND f1.userId = $userId AND f1.workspaceId = $workspaceId AND f2.repoName = $repoName AND f2.branch = $branch AND f2.userId = $userId AND f2.workspaceId = $workspaceId MERGE (f1)-[:IMPORTS]->(f2)`;
+					const edgeQuery = `MATCH (f1:File {path: $file1Path, repoName: $repoName, branch: $branch, userId: $userId, workspaceId: $workspaceId, owner: $owner}), (f2:File {path: $file2Path, repoName: $repoName, branch: $branch, userId: $userId, workspaceId: $workspaceId, owner: $owner}) MERGE (f1)-[:IMPORTS]->(f2)`;
 					await queryNeo4jService(edgeQuery, {
 						file1Path: fileContent.path,
 						file2Path: content.path,
@@ -359,6 +362,7 @@ export async function processFileContent(payload: IParsedRepositorySchema, fileP
 						branch: payload.branch,
 						userId: payload.userId,
 						workspaceId: payload.workspaceId,
+						owner: payload.owner,
 					});
 					// if the imported file has imports, process them as well recursively
 					if (content.imports.length > 0) {

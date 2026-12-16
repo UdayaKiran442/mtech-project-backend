@@ -4,10 +4,11 @@ import {
 	ConnectToNeo4jError,
 	FetchFileImportsServiceError,
 	FetchFileNodeDetailsServiceError,
+	FetchSubModuleNodeDetailsServiceError,
 	InsertSubModulesNodeToNeo4jServiceError,
 	QueryNeo4jServiceError,
 } from "../exceptions/neo4j.exceptions";
-import type { IRepoContext, ISubModule } from "../types/types";
+import type { IRepoContext, ISubModule, ISubModuleNode } from "../types/types";
 
 // biome-ignore lint/suspicious/noExplicitAny: <due to dynamic nature of query parameters, using any type for params>
 export async function queryNeo4jService(query: string, params?: Record<string, any>) {
@@ -51,6 +52,31 @@ export async function fetchFileNodeDetailsService(path: string) {
 	}
 }
 
+export async function fetchSubModuleNodeDetailsService(payload: {
+	subModuleName: string;
+	subModulePath: string;
+	userId: string;
+	workspaceId: string;
+	repoName: string;
+	branch: string;
+	owner: string;
+}): Promise<ISubModuleNode> {
+	try {
+		const query = `MATCH (s:SubModule { id: "${payload.subModulePath}#${payload.subModuleName}",
+            userId: "${payload.userId}",
+            workspaceId: "${payload.workspaceId}",
+            repoName: "${payload.repoName}",
+            branch: "${payload.branch}",
+            owner: "${payload.owner}"
+        }) RETURN s;`;
+		const driver = await connectToNeo4j();
+		const result = await driver.executeQuery(query);
+		return result.records[0]["_fields"][0].properties;
+	} catch (error) {
+		throw new FetchSubModuleNodeDetailsServiceError("Failed to fetch sub module node details from Neo4j", { cause: (error as Error).message });
+	}
+}
+
 /**
  * 
  * @param payload 
@@ -67,7 +93,8 @@ export async function insertSubModulesNodeToNeo4jService(payload: { subModules: 
             userId: $userId,
             workspaceId: $workspaceId,
             repoName: $repoName,
-            branch: $branch
+            branch: $branch,
+			owner: $owner
         }) 
 		SET s += subModule
 		`;
@@ -77,6 +104,7 @@ export async function insertSubModulesNodeToNeo4jService(payload: { subModules: 
 			workspaceId: payload.workspaceId,
 			repoName: payload.repoContext.repo,
 			branch: payload.repoContext.branch,
+			owner: payload.repoContext.owner,
 		});
 	} catch (error) {
 		throw new InsertSubModulesNodeToNeo4jServiceError("Error in inserting sub modules to neo4j", { cause: (error as Error).message });
@@ -134,8 +162,10 @@ export async function connectSubModuleNodesInNeo4jService(payload: { name: strin
 			branch: payload.repoContext.branch,
 			declareFilePath: payload.declaredFilePath,
 			calledFilePath: payload.calledFilePath,
+			owner: payload.repoContext.owner,
 		});
 	} catch (error) {
+		console.error("Error in forming relation for sub modules:", error);
 		throw new ConnectSubModuleNodesInNeo4jServiceError("Error in forming relation for sub modules", { cause: (error as Error).message });
 	}
 }

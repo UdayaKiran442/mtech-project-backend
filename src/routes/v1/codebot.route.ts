@@ -25,6 +25,12 @@ const codebotRoute = new Hono();
 const QueryCodebotSchema = z.object({
 	query: z.string(),
 	codebotChatId: z.string(),
+	workspaceId: z.string(),
+	repoContext: z.object({
+		repo: z.string(),
+		owner: z.string(),
+		branch: z.string(),
+	}),
 	selectedFiles: z.array(
 		z.object({
 			path: z.string(),

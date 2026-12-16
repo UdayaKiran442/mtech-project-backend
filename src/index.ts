@@ -4,11 +4,11 @@ import { cors } from "hono/cors";
 import connectToNeo4j from "./config/neo4j.config";
 import engine from "./config/websocket.config";
 import { getFileContent } from "./controller/github.controller";
+import { searchSubModulesInDB } from "./repository/subModule.repository";
 import v1Router from "./routes";
-import { queryNeo4jService } from "./services/neo4j.service";
+import { fetchSubModuleNodeDetailsService, queryNeo4jService } from "./services/neo4j.service";
 import { getRepositoryContentService } from "./services/octokit.service";
 import { generateNanoId } from "./utils/nano.utils";
-import { searchSubModulesInDB } from "./repository/subModule.repository";
 
 const app = new Hono();
 
@@ -58,6 +58,7 @@ app.get("/test6", async (c) => {
 		repoName: "dummy-repository",
 		branch: "main",
 		userId: "user_sVKE1p866Lg7EPBlyPMAG",
+		owner: "UdayaKiran442",
 	});
 	return c.json({ success: true, res });
 });
@@ -87,6 +88,19 @@ app.get("/test5", async (c) => {
 		content: "console.log('Hello, Neo4j controller!')",
 	});
 	return c.json({ success: true, message: "File content stored in Neo4j successfully" });
+});
+
+app.get("/test7", async (c) => {
+	const result = await fetchSubModuleNodeDetailsService({
+		branch: "main",
+		repoName: "dummy-repository",
+		subModuleName: "add",
+		subModulePath: "src/utls/utils.ts",
+		userId: "user_sVKE1p866Lg7EPBlyPMAG",
+		workspaceId: "ws_JyzeFS0u8rAyQsbzbV0I5",
+		owner: "UdayaKiran442",
+	});
+	return c.json({ success: true, result });
 });
 
 app.get("/neo4j-health-check", async (c) => {

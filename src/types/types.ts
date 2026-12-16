@@ -91,4 +91,21 @@ export type ISubModule = {
 	endLine: number;
 };
 
+export type ISubModuleNode = {
+	id: string;
+	name: string;
+	type: ISubModuleType;
+	code: string;
+	filePath: string;
+	startIndex: number;
+	endIndex: number;
+	startLine: number;
+	endLine: number;
+	userId: string;
+	workspaceId: string;
+	repoName: string;
+	branch: string;
+	owner: string;
+};
+
 export type ISubModuleType = typeof FUNCTION_DECLARATION | typeof CLASS_DECLARATION | typeof CALL_EXPRESSION;
