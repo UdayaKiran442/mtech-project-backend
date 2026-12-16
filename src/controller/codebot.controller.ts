@@ -29,7 +29,7 @@ import { generateResponseFromSarvamService } from "../services/sarvam.service";
 
 export async function queryCodebot(payload: IQueryCodebotSchema) {
 	try {
-		let codeRecords: Array<{ type: "repo"; path: string; context: string }> = [];
+		let codeRecords: Array<{ type: "repo" | "subModule"; path: string; context: string }> = [];
 		// unique selected file paths from user
 		const selectedPaths = new Set(payload.selectedFiles.map((file) => file.path));
 		// processed file paths
@@ -76,6 +76,14 @@ export async function queryCodebot(payload: IQueryCodebotSchema) {
 		if (payload.selectedFiles.length > 1) {
 			// filter out common file paths in codeRecords array and selectedPaths set just to make sure only user selected files are used for context and not any other import
 			codeRecords = codeRecords.filter((record) => selectedPaths.has(record.path));
+		}
+
+		if (payload.selectedSubModules.length > 0){
+			for (const subModule of payload.selectedSubModules) {
+				// fetch sub module node properties here
+
+				// if selected sub module is of type CALL_EXPRESSION, then fetch the declared submodule node
+			}
 		}
 
 		const prompt = `You are a code assistant. You have been given the following code context from a user's repository:\n\n${codeRecords.map((record) => `File Path: ${record.path}\nContext:\n${record.context}\n`).join("\n")}\n\nThe user has asked the following question:\n\n${payload.query}\n\nPlease provide a detailed answer based on the provided code context. If the context is insufficient, indicate that more information is needed.`;

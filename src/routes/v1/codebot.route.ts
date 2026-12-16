@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import z from "zod";
+import { CALL_EXPRESSION, FUNCTION_DECLARATION } from "../../constants/subModuleType.constants";
 import { createCodebotChat, fetchCodebotChatMessagesById, fetchUserCodebotChats, queryCodebot, updateCodebotChatName } from "../../controller/codebot.controller";
 import {
 	AddChatbotMessageToDBError,
@@ -28,6 +29,13 @@ const QueryCodebotSchema = z.object({
 		z.object({
 			path: z.string(),
 			type: z.enum(["repo", "knowledgeBase"]),
+		}),
+	),
+	selectedSubModules: z.array(
+		z.object({
+			subModuleName: z.string(),
+			subModulePath: z.string(),
+			moduleType: z.enum([FUNCTION_DECLARATION, CALL_EXPRESSION]),
 		}),
 	),
 });
