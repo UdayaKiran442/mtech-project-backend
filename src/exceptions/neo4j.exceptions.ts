@@ -67,11 +67,11 @@ export class FetchSubModuleNodeDetailsServiceError extends Error {
 		Error.captureStackTrace(this, this.constructor);
 	}
 }
-export class FindSubModuleByFilePathAndNameInNeo4jServiceError extends Error {
+export class FindSubModuleByFileRelationInNeo4jServiceError extends Error {
 	public cause?: unknown;
 	constructor(message: string, options?: { cause?: unknown }) {
 		super(message);
-		this.name = "FindSubModuleByFilePathAndNameInNeo4jServiceError";
+		this.name = "FindSubModuleByFileRelationInNeo4jServiceError";
 		if (options?.cause) this.cause = options.cause;
 		Error.captureStackTrace(this, this.constructor);
 	}

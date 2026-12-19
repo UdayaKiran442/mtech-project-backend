@@ -5,7 +5,7 @@ import {
 	FetchFileImportsServiceError,
 	FetchFileNodeDetailsServiceError,
 	FetchSubModuleNodeDetailsServiceError,
-	FindSubModuleByFilePathAndNameInNeo4jServiceError,
+	FindSubModuleByFileRelationInNeo4jServiceError,
 	InsertSubModulesNodeToNeo4jServiceError,
 	QueryNeo4jServiceError,
 } from "../exceptions/neo4j.exceptions";
@@ -181,7 +181,7 @@ export async function connectSubModuleNodesInNeo4jService(payload: { name: strin
  * - Return the sub module node properties
  * @returns 
  */
-export async function findSubModuleByFilePathAndNameInNeo4jService(payload: { filePath: string; subModuleName: string; repoContext: { repo: string; branch: string; owner: string }; userId: string; workspaceId: string }) {
+export async function findSubModuleByFileRelationInNeo4jService(payload: { filePath: string; subModuleName: string; repoContext: { repo: string; branch: string; owner: string }; userId: string; workspaceId: string }) {
 	try {
 		const query = `MATCH (f:File {path: $filePath})-[:CONTAINS]->(s:SubModule { name: $subModuleName, repoName: $repoName, branch: $branch, userId: $userId, workspaceId: $workspaceId, owner: $owner }) RETURN s`;
 		const params = {
@@ -197,6 +197,6 @@ export async function findSubModuleByFilePathAndNameInNeo4jService(payload: { fi
 		const result = await driver.executeQuery(query, params);
 		return result.records[0]["_fields"][0].properties as ISubModuleNode;
 	} catch (error) {
-		throw new FindSubModuleByFilePathAndNameInNeo4jServiceError("Failed to find sub module by file path and name in Neo4j", { cause: (error as Error).message });
+		throw new FindSubModuleByFileRelationInNeo4jServiceError("Failed to find sub module by file path and name in Neo4j", { cause: (error as Error).message });
 	}
 }

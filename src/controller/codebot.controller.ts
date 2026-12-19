@@ -25,7 +25,7 @@ import {
 	updateCodebotChatNameInDB,
 } from "../repository/codebot.repository";
 import type { ICreateCodebotChatSchema, IFetchCodebotChatMessagesSchema, IFetchCodebotChatsSchema, IQueryCodebotSchema, IUpdateCodebotChatNameSchema } from "../routes/v1/codebot.route";
-import { fetchFileImportsService, fetchFileNodeDetailsService, fetchSubModuleNodeDetailsService, findSubModuleByFilePathAndNameInNeo4jService } from "../services/neo4j.service";
+import { fetchFileImportsService, fetchFileNodeDetailsService, fetchSubModuleNodeDetailsService, findSubModuleByFileRelationInNeo4jService } from "../services/neo4j.service";
 import { generateResponseFromSarvamService } from "../services/sarvam.service";
 
 export async function queryCodebot(payload: IQueryCodebotSchema) {
@@ -105,7 +105,7 @@ export async function queryCodebot(payload: IQueryCodebotSchema) {
 				if (subModule.moduleType === CALL_EXPRESSION) {
 					// fetch the file path where the sub module is called
 					// filePath -CONTAINS-> subModuleName fetch this relationship from neo4j to get declared sub module node and push to codeRecords array
-					const subModuleNode = await findSubModuleByFilePathAndNameInNeo4jService({
+					const subModuleNode = await findSubModuleByFileRelationInNeo4jService({
 						filePath: subModule.subModulePath,
 						subModuleName: subModule.subModuleName,
 						repoContext: payload.repoContext,
