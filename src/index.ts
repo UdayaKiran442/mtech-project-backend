@@ -95,11 +95,46 @@ app.get("/test7", async (c) => {
 		branch: "main",
 		repoName: "dummy-repository",
 		subModuleName: "add",
-		subModulePath: "src/utls/utils.ts",
+		subModulePath: "src/index.ts",
 		userId: "user_sVKE1p866Lg7EPBlyPMAG",
 		workspaceId: "ws_JyzeFS0u8rAyQsbzbV0I5",
 		owner: "UdayaKiran442",
 	});
+	return c.json({ success: true, result });
+});
+
+app.get("/test8", async (c) => {
+	const branch = "main";
+	const repoName = "dummy-repository";
+	const subModuleName = "add";
+	const subModulePath = "src/index.ts";
+	const userId = "user_sVKE1p866Lg7EPBlyPMAG";
+	const workspaceId = "ws_JyzeFS0u8rAyQsbzbV0I5";
+	const owner = "UdayaKiran442";
+	const query = `
+  MATCH (f:File {path: $subModulePath})-[:CONTAINS]->(s:SubModule {
+    name: $subModuleName,
+    repoName: $repoName,
+    branch: $branch,
+    userId: $userId,
+    workspaceId: $workspaceId,
+    owner: $owner
+  })
+  RETURN s
+`;
+
+	const params = {
+		subModulePath,
+		subModuleName,
+		repoName,
+		branch,
+		userId,
+		workspaceId,
+		owner,
+	};
+	const driver = await connectToNeo4j();
+	const result = await driver.executeQuery(query, params);
+
 	return c.json({ success: true, result });
 });
 

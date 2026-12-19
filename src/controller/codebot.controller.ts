@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/complexity/useLiteralKeys: <""> */
+import { CALL_EXPRESSION } from "../constants/subModuleType.constants";
 import {
 	AddChatbotMessageToDBError,
 	CreateCodebotChatError,
@@ -24,7 +25,7 @@ import {
 	updateCodebotChatNameInDB,
 } from "../repository/codebot.repository";
 import type { ICreateCodebotChatSchema, IFetchCodebotChatMessagesSchema, IFetchCodebotChatsSchema, IQueryCodebotSchema, IUpdateCodebotChatNameSchema } from "../routes/v1/codebot.route";
-import { fetchFileImportsService, fetchFileNodeDetailsService, fetchSubModuleNodeDetailsService } from "../services/neo4j.service";
+import { fetchFileImportsService, fetchFileNodeDetailsService, fetchSubModuleNodeDetailsService, findSubModuleByFilePathAndNameInNeo4jService } from "../services/neo4j.service";
 import { generateResponseFromSarvamService } from "../services/sarvam.service";
 
 export async function queryCodebot(payload: IQueryCodebotSchema) {
@@ -78,8 +79,11 @@ export async function queryCodebot(payload: IQueryCodebotSchema) {
 			codeRecords = codeRecords.filter((record) => selectedPaths.has(record.path));
 		}
 
-		if (payload.selectedSubModules.length > 0){
+		if (payload.selectedSubModules.length > 0) {
 			for (const subModule of payload.selectedSubModules) {
+				if (skippedPaths.has(subModule.subModuleId)) {
+					continue; // Skip this sub module as it has already been processed
+				}
 				// fetch sub module node properties here
 				const subModuleNode = await fetchSubModuleNodeDetailsService({
 					branch: payload.repoContext.branch,
@@ -88,10 +92,34 @@ export async function queryCodebot(payload: IQueryCodebotSchema) {
 					userId: payload.userId,
 					workspaceId: payload.workspaceId,
 					repoName: payload.repoContext.repo,
-					owner: payload.repoContext.owner
-				})
+					owner: payload.repoContext.owner,
+				});
+				codeRecords.push({
+					context: subModuleNode.code,
+					path: subModuleNode.filePath,
+					type: "subModule",
+				});
+				skippedPaths.add(subModule.subModuleId); // Mark the current sub module as processed
 
 				// if selected sub module is of type CALL_EXPRESSION, then fetch the declared submodule node
+				if (subModule.moduleType === CALL_EXPRESSION) {
+					// fetch the file path where the sub module is called
+					// filePath -CONTAINS-> subModuleName fetch this relationship from neo4j to get declared sub module node and push to codeRecords array
+					const subModuleNode = await findSubModuleByFilePathAndNameInNeo4jService({
+						filePath: subModule.subModulePath,
+						subModuleName: subModule.subModuleName,
+						repoContext: payload.repoContext,
+						userId: payload.userId,
+						workspaceId: payload.workspaceId,
+					});
+					codeRecords.push({
+						context: subModuleNode.code,
+						path: subModuleNode.filePath,
+						type: "subModule",
+					});
+					// add subModuleId to skippedPaths
+					skippedPaths.add(subModuleNode.id);
+				}
 			}
 		}
 

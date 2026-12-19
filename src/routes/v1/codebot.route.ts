@@ -41,6 +41,7 @@ const QueryCodebotSchema = z.object({
 		z.object({
 			subModuleName: z.string(),
 			subModulePath: z.string(),
+			subModuleId: z.string(),
 			moduleType: z.enum([FUNCTION_DECLARATION, CALL_EXPRESSION]),
 		}),
 	),
